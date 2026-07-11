@@ -1,0 +1,62 @@
+services:
+  # --------------------------------------------------------------------------
+  # Kafka broker running in KRaft mode (no ZooKeeper). Single broker is plenty
+  # for a demo. Exposes localhost:9092 for the Spring Boot app on the host.
+  # --------------------------------------------------------------------------
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: brew-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # --- KRaft (controller + broker in one node) ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      CLUSTER_ID: "brew-roastery-cluster-0001"
+
+      # --- Listeners ---
+      # INTERNAL is used inside the docker network; EXTERNAL is used by the host.
+      KAFKA_LISTENERS: "INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9092"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:29092,EXTERNAL://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+
+      # --- Single-broker friendly defaults ---
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Let the app's KafkaTopicConfig create topics, but allow auto-create too.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  # --------------------------------------------------------------------------
+  # PostgreSQL for the JPA-backed bean-inventory-service consumer.
+  # Exposed on host port 5433 to match the provided connection info.
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgres:16
+    container_name: brew-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: brew_db
+      POSTGRES_USER: kafka_user
+      POSTGRES_PASSWORD: kafka_pass
+    volumes:
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+      - brew-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kafka_user -d brew_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  brew-pgdata:

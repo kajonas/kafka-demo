@@ -1,0 +1,53 @@
+### Coffee Roastery Kafka demo — IntelliJ HTTP client scratch file.
+### Open this file in IntelliJ and click the green ▶ gutter icon next to a request.
+### It's the quickest way to trigger BrewEventPublisher and watch your breakpoints.
+
+@host = http://localhost:8080
+
+### 1) Pull a flat white on machine-201 (Uptown). Fires BOTH consumer groups.
+POST {{host}}/api/brews
+Content-Type: application/json
+
+{
+  "machineId": "machine-201",
+  "cafeId": "cafe-uptown",
+  "drink": "FLAT_WHITE",
+  "beanId": "bean-ethiopia",
+  "beanGrams": 18,
+  "shots": 2
+}
+
+### 2) Another brew on the SAME machine — lands on the same partition, next offset (ordering!).
+POST {{host}}/api/brews
+Content-Type: application/json
+
+{
+  "machineId": "machine-201",
+  "cafeId": "cafe-uptown",
+  "drink": "ESPRESSO",
+  "beanId": "bean-ethiopia",
+  "beanGrams": 9,
+  "shots": 1
+}
+
+### 3) A brew on a DIFFERENT machine — likely a different partition.
+POST {{host}}/api/brews
+Content-Type: application/json
+
+{
+  "machineId": "machine-301",
+  "cafeId": "cafe-harbor",
+  "drink": "LATTE",
+  "beanId": "bean-colombia",
+  "beanGrams": 20,
+  "shots": 2
+}
+
+### Live in-memory dashboard (barista-dashboard consumer group)
+GET {{host}}/api/dashboard
+
+### Bean stock in PostgreSQL (drawn down by bean-inventory-service consumer group)
+GET {{host}}/api/beans
+
+### Count of persisted brew records
+GET {{host}}/api/brews/count

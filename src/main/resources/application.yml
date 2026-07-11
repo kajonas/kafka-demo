@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: coffee-kafka-demo
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL for the bean-inventory-service consumer (Spring Data JPA).
+  # Defaults match the provided docker-compose (localhost:5433 / brew_db).
+  # Every value can be overridden with an environment variable.
+  # ---------------------------------------------------------------------------
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/brew_db}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.postgresql.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:kafka_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:kafka_pass}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:create-drop}
+    show-sql: ${SPRING_JPA_SHOW_SQL:true}
+    database-platform: ${SPRING_JPA_DATABASE_PLATFORM:org.hibernate.dialect.PostgreSQLDialect}
+
+  # ---------------------------------------------------------------------------
+  # Kafka. This is almost verbatim the configuration from the study guide.
+  # ---------------------------------------------------------------------------
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # Key = machineId (a String); value = BrewEvent serialized as JSON.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      # NOTE: each @KafkaListener declares its OWN groupId, so we deliberately do
+      # not set a global consumer group-id here. auto-offset-reset=earliest means
+      # "start from the beginning of the retained log if this group has no
+      # committed offset yet" — i.e. a brand-new group replays all history.
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        # Trust the demo package so the JsonDeserializer can reconstruct BrewEvent.
+        spring.json.trusted.packages: com.roastery.coffeekafka.event
+        spring.json.value.default.type: com.roastery.coffeekafka.event.BrewEvent
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.roastery.coffeekafka: INFO
