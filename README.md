@@ -15,6 +15,63 @@ concepts from *Kafka Focused Study Guide.docx* using a **coffee roastery** theme
 
 ---
 
+## 🚀 Quick Start — first things to do
+
+> **Q: "What are the first things I should do to get this project up and running? I'd guess run
+> a Maven clean and build, or the Maven wrapper?"**
+>
+> Right instinct — but do the prerequisites **first**, or the build will fail. Here's the order.
+
+### Step 1 — Make sure JDK 21 is the active SDK (do this before anything else)
+This project targets **Java 21**. Building on the wrong JDK is the #1 cause of failure here:
+
+- **JDK 17 (or 8)** → won't compile (project needs release 21).
+- **JDK 24** → *compiles but tests/app fail.* Verified: Mockito/ByteBuddy in Spring Boot 3.2.5
+  can't mock on Java 24 (`MockitoException: Mockito cannot mock this class: KafkaTemplate`).
+  Spring Framework 6.1 / Spring Boot 3.2 officially support **Java 17–21 only**.
+
+**In IntelliJ:** `File → Project Structure → Project → SDK` → select a **21** SDK. If you don't
+have one, use the SDK dropdown → **Add SDK → Download JDK** and choose **Eclipse Temurin 21**
+(recommended; plain HotSpot, community standard — Microsoft OpenJDK 21 or Amazon Corretto 21 are
+equally fine). Then confirm:
+- `Project Structure → Modules → Language level = 21`
+- `Settings → Build Tools → Maven → Runner → JRE = 21`
+
+> Running the wrapper from a terminal instead? Point `JAVA_HOME` at a JDK 21 before calling `mvnw`.
+
+### Step 2 — Clean build + run the tests (your guess — no Docker needed)
+```powershell
+.\mvnw.cmd clean verify
+```
+Compiles and runs all tests. The tests use an in‑process `@EmbeddedKafka` broker + H2, so
+**Docker is not required just to build/test.** Expect 4 passing tests.
+
+### Step 3 — Start Kafka + PostgreSQL (needed to actually *run* the app)
+```powershell
+docker compose up -d
+docker compose ps    # wait until both containers are healthy
+```
+Requires **Docker Desktop** running.
+
+### Step 4 — Run the app
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+Starts on `http://localhost:8080`, creates the `brew-events` topic, seeds reference data, and
+starts both consumer groups.
+
+### Step 5 — Trigger a brew and observe
+Open `requests.http` in IntelliJ (click ▶), or use curl:
+```powershell
+curl -X POST http://localhost:8080/api/brews -H "Content-Type: application/json" -d '{"machineId":"machine-201","cafeId":"cafe-uptown","drink":"FLAT_WHITE","beanId":"bean-ethiopia","beanGrams":18,"shots":2}'
+curl http://localhost:8080/api/dashboard   # live tallies (barista-dashboard group)
+curl http://localhost:8080/api/beans       # bean stock in Postgres (inventory group)
+```
+
+Detailed prerequisites, run instructions, and debugging tips are in the sections below.
+
+---
+
 ## 1. Theme → Kafka concept mapping
 
 | Kafka concept | In this demo |
