@@ -14,7 +14,7 @@ services:
       KAFKA_PROCESS_ROLES: "broker,controller"
       KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
       KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
-      CLUSTER_ID: "brew-roastery-cluster-0001"
+      CLUSTER_ID: "1DD8a8JbNKSDxZZWrKpi3w"
 
       # --- Listeners ---
       # INTERNAL is used inside the docker network; EXTERNAL is used by the host.
